@@ -50,6 +50,20 @@ const EstadoMotor estado[4] = {
 };
 
 void setup(){
+    // Definição de Pinos do Motor da Base
+    pinMode(IN1_BASE, OUTPUT);
+    pinMode(IN2_BASE, OUTPUT);
+    pinMode(IN3_BASE, OUTPUT);
+    pinMode(IN4_BASE, OUTPUT);
 
+    // Definição de Pinos do Motor de Inclinação
+    pinMode(IN1_INC, OUTPUT);
+    pinMode(IN2_INC, OUTPUT);
+    pinMode(IN3_INC, OUTPUT);
+    pinMode(IN4_INC, OUTPUT);
+
+    // Definição de pinos do controle
+    pinMode(LED, INPUT);
+    pinMode(TX,  INPUT);
 
 }
