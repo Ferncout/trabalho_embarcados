@@ -10,7 +10,6 @@ GPIO17 ao GPIO34, que é o RX do seu firmware. Seu código recebe bytes reais pe
 | Arquivo | Para quê |
 |---|---|
 | `diagram.json` | Circuito completo, com o chip ULN2003 (recomendado) |
-| `diagram_simples.json` | Alternativa sem chip: motores ligados direto na ESP32 e 8 LEDs imitando os dos drivers |
 | `controle_sim.h` | Emulador do controle (vai junto do seu sketch) |
 | `uln2003.chip.c` e `uln2003.chip.json` | Chip customizado do driver ULN2003 (só para o `diagram.json`) |
 
@@ -30,7 +29,7 @@ com o conteúdo do arquivo.
 
  4. Escolher o diagrama
 
-Opção A, com o chip ULN2003 (`diagram.json`). A ordem importa:
+ com o chip ULN2003 (`diagram.json`). A ordem importa:
 
 1. Clique no + azul do editor de diagrama e escolha Custom Chip.
 2. Nome do chip: `uln2003`. Linguagem: C. Clique em Create Chip.
@@ -39,9 +38,6 @@ Opção A, com o chip ULN2003 (`diagram.json`). A ordem importa:
 4. Só agora abra a aba `diagram.json`, apague tudo e cole o `diagram.json` deste pacote.
 
 Se colar o diagrama antes de criar o chip, o Wokwi não encontra `chip-uln2003` e a peça não aparece.
-
-Opção B, sem chip (`diagram_simples.json`). Cole o conteúdo do `diagram_simples.json` na aba
-`diagram.json`. Não precisa criar chip nem mexer nos arquivos `uln2003.*`.
 
  5. Ligar o emulador no seu sketch
 
