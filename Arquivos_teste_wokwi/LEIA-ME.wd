@@ -1,0 +1,132 @@
+# Simulação do canhão no Wokwi
+
+Como montar o projeto no Wokwi para testar o firmware da ESP32 sem o controle físico.
+A própria ESP32 faz o papel do controle: lê 2 sliders e 8 botões, monta o pacote de 4 bytes
+(Tabela 4 do enunciado) e transmite por UART (9600 8N1) no GPIO17. Um fio no diagrama liga o
+GPIO17 ao GPIO34, que é o RX do seu firmware. Seu código recebe bytes reais pela UART real.
+
+ Arquivos
+
+| Arquivo | Para quê |
+|---|---|
+| `diagram.json` | Circuito completo, com o chip ULN2003 (recomendado) |
+| `diagram_simples.json` | Alternativa sem chip: motores ligados direto na ESP32 e 8 LEDs imitando os dos drivers |
+| `controle_sim.h` | Emulador do controle (vai junto do seu sketch) |
+| `uln2003.chip.c` e `uln2003.chip.json` | Chip customizado do driver ULN2003 (só para o `diagram.json`) |
+
+Passo a passo
+
+ 1. Criar o projeto
+Em wokwi.com, New Project, escolha ESP32 e o template Arduino. Aparecem as abas
+`sketch.ino` e `diagram.json`.
+
+2. Colocar o seu código
+Cole o seu firmware na aba `sketch.ino`. O `void setup()` e o `void loop()` precisam existir,
+mesmo que o `loop()` fique vazio.
+
+ 3. Adicionar o emulador
+No menu ao lado das abas, use New file (ou Upload file(s)) e crie `controle_sim.h`
+com o conteúdo do arquivo.
+
+ 4. Escolher o diagrama
+
+Opção A, com o chip ULN2003 (`diagram.json`). A ordem importa:
+
+1. Clique no + azul do editor de diagrama e escolha Custom Chip.
+2. Nome do chip: `uln2003`. Linguagem: C. Clique em Create Chip.
+3. Abra os dois arquivos que ele criou (`uln2003.chip.c` e `uln2003.chip.json`) e substitua o
+   conteúdo pelo dos arquivos deste pacote.
+4. Só agora abra a aba `diagram.json`, apague tudo e cole o `diagram.json` deste pacote.
+
+Se colar o diagrama antes de criar o chip, o Wokwi não encontra `chip-uln2003` e a peça não aparece.
+
+Opção B, sem chip (`diagram_simples.json`). Cole o conteúdo do `diagram_simples.json` na aba
+`diagram.json`. Não precisa criar chip nem mexer nos arquivos `uln2003.*`.
+
+ 5. Ligar o emulador no seu sketch
+
+```cpp
+#include "controle_sim.h"
+
+void setup() {
+  Serial.begin(115200);
+  Serial2.begin(9600, SERIAL_8N1, 34, -1);   // RX do controle = GPIO34
+  pinMode(13, OUTPUT);                       // LED do controle
+  // ... o resto do seu setup (pinos dos motores, timers...)
+  simControleInit();                         // por último
+}
+```
+
+Se o seu código recebe o controle em `Serial1`, troque `SIM_SERIAL` para `Serial2` no topo do
+`controle_sim.h`. O emulador precisa usar a UART que o seu código não usa.
+
+ 6. Rodar
+Clique no botão verde. Para as teclas funcionarem, clique antes no fundo do diagrama.
+
+ Controles da simulação
+
+| O quê | Como |
+|---|---|
+| Eixo horizontal (Ax) → motor da base | Slider de cima. Clique nele e use ←/→ (fino), PageUp/PageDown (grosso), Home/End (extremos). O centro é 512. |
+| Eixo vertical (Ay) → motor de inclinação | Slider de baixo, igual ao anterior |
+| Botões X, Y, B, A, L, R, START, BT | Teclas `x` `y` `b` `a` `l` `r` `s` `c` (podem ser seguradas juntas) |
+| Parar de enviar pacotes (testa os 300 ms) | Digite `d` no monitor serial. De novo, reconecta. |
+| Mandar 1 byte solto / pacote incompleto | `g` / `i` |
+| Ver Ax e Ay atuais | `p` |
+
+O joystick analógico do Wokwi só aceita posições totais (clicar nas setas), por isso usei sliders:
+eles permitem testar velocidade proporcional e zona morta.
+
+## Mapa de pinos
+
+| Função | GPIO |
+|---|---|
+| Motor da base: IN1, IN2, IN3, IN4 | 18, 19, 21, 22 |
+| Motor de inclinação: IN1, IN2, IN3, IN4 | 26, 25, 33, 32 |
+| RX do controle (vem do emulador) | 34 |
+| LED do controle | 13 |
+| Emulador: TX (fio para o GPIO34) | 17 |
+| Sliders: Ax, Ay | 36, 39 |
+| Botões: X, Y, B, A, L, R, START, BT | 4, 16, 23, 5, 14, 27, 15, 2 |
+
+No motor simulado do Wokwi (bipolar), IN1→A+, IN2→B+, IN3→A-, IN4→B-. Isso reproduz a
+sequência E1..E4 da Tabela 2 em passo completo.
+
+ Problemas comuns
+
+- `undefined reference to loop()`**: falta o `void loop()` no sketch, ou a assinatura está
+  diferente. Precisa ser exatamente `void loop()`.
+- `too many arguments to function 'timerBegin'`**: o Wokwi usa o core Arduino-ESP32 3.x (o log
+  mostrou o 3.3.12), e a referência do enunciado usa a API 2.x. Para compilar nos dois:
+
+  ```cpp
+  #if ESP_ARDUINO_VERSION_MAJOR >= 3
+    timer = timerBegin(1000000);               // 1 MHz
+    timerAttachInterrupt(timer, &onTimer);
+    timerAlarm(timer, 1000, true, 0);          // 1000 us, repete
+  #else
+    timer = timerBegin(0, 80, true);           // timer 0, prescaler 80 -> 1 MHz
+    timerAttachInterrupt(timer, &onTimer, true);
+    timerAlarmWrite(timer, 1000, true);
+    timerAlarmEnable(timer);
+  #endif
+  ```
+- **`gpio_pullup_en ... input-only pad has no internal PU`**: aviso inofensivo. O GPIO34 é só
+  entrada e não tem pull-up interno. Só corrija se houver um `pinMode(34, INPUT_PULLUP)` no seu
+  código (use `INPUT`).
+- **O chip do ULN2003 não aparece**: você colou o `diagram.json` antes de criar o chip. Veja a
+  Opção A, passos 1 a 4.
+- **"SEM ALIMENTACAO em VCC" na aba Chips Console**: o VCC do chip não chegou. Mude
+  `CHECAR_VCC` para `0` em `uln2003.chip.c`.
+- **As teclas não fazem nada**: clique no fundo do diagrama antes (o foco não pode estar no
+  monitor serial).
+- **Ângulo do motor no Wokwi difere uns 2% do seu cálculo**: o motor simulado só aceita relações
+  inteiras, então usei 10:1 (2000 passos/volta). Seu firmware usa 2048.
+
+ Limites desta simulação
+
+- Direção dos eixos (se 0 é esquerda ou direita, cima ou baixo) e polaridade dos botões
+  (apertado = 1 ou 0) são **palpites meus**. Os `#define SIM_INVERTER_AX`, `SIM_INVERTER_AY` e
+  `SIM_BOTAO_ATIVO_ALTO` só ajustam o simulador. Confirme com o controle real.
+- O Wokwi simula só a lógica digital: não há corrente, perda de passos nem torque.
+- O intervalo entre pacotes do controle real não é definido pelo protocolo. O emulador usa 20 ms.
