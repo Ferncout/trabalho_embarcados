@@ -1,0 +1,507 @@
+{
+  "version": 1,
+  "author": "Simulacao canhao ESP32",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txtAx",
+      "top": -100,
+      "left": -270,
+      "attrs": {
+        "text": "Ax (horizontal) -> motor da BASE"
+      }
+    },
+    {
+      "type": "wokwi-slide-potentiometer",
+      "id": "potAx",
+      "top": -85,
+      "left": -270,
+      "attrs": {
+        "value": "512",
+        "travelLength": "30"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txtAy",
+      "top": -30,
+      "left": -270,
+      "attrs": {
+        "text": "Ay (vertical) -> motor de INCLINACAO"
+      }
+    },
+    {
+      "type": "wokwi-slide-potentiometer",
+      "id": "potAy",
+      "top": -15,
+      "left": -270,
+      "attrs": {
+        "value": "512",
+        "travelLength": "30"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnL",
+      "top": 300,
+      "left": -300,
+      "attrs": {
+        "color": "yellow",
+        "label": "L",
+        "key": "l",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnR",
+      "top": 300,
+      "left": -230,
+      "attrs": {
+        "color": "yellow",
+        "label": "R",
+        "key": "r",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnX",
+      "top": -20,
+      "left": 200,
+      "attrs": {
+        "color": "blue",
+        "label": "X",
+        "key": "x",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnY",
+      "top": -20,
+      "left": 270,
+      "attrs": {
+        "color": "green",
+        "label": "Y",
+        "key": "y",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnB",
+      "top": 50,
+      "left": 200,
+      "attrs": {
+        "color": "red",
+        "label": "B",
+        "key": "b",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnA",
+      "top": 50,
+      "left": 270,
+      "attrs": {
+        "color": "orange",
+        "label": "A",
+        "key": "a",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnStart",
+      "top": 120,
+      "left": 200,
+      "attrs": {
+        "color": "gray",
+        "label": "START",
+        "key": "s",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnBt",
+      "top": 120,
+      "left": 270,
+      "attrs": {
+        "color": "black",
+        "label": "BT",
+        "key": "c",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txtLedCtrl",
+      "top": 255,
+      "left": -140,
+      "attrs": {
+        "text": "LED do controle"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledCtrl",
+      "top": 290,
+      "left": -120,
+      "attrs": {
+        "color": "blue"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txtTilt",
+      "top": 105,
+      "left": -330,
+      "attrs": {
+        "text": "Driver INCLINACAO"
+      }
+    },
+    {
+      "type": "wokwi-stepper-motor",
+      "id": "stepTilt",
+      "top": -270,
+      "left": -400,
+      "attrs": {
+        "size": "17",
+        "display": "angle",
+        "arrow": "cyan",
+        "gearRatio": "10:1"
+      }
+    },
+    {
+      "type": "chip-uln2003",
+      "id": "drvTilt",
+      "top": 130,
+      "left": -330,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txtBase",
+      "top": 105,
+      "left": 340,
+      "attrs": {
+        "text": "Driver BASE"
+      }
+    },
+    {
+      "type": "wokwi-stepper-motor",
+      "id": "stepBase",
+      "top": -270,
+      "left": 340,
+      "attrs": {
+        "size": "17",
+        "display": "angle",
+        "arrow": "orange",
+        "gearRatio": "10:1"
+      }
+    },
+    {
+      "type": "chip-uln2003",
+      "id": "drvBase",
+      "top": 130,
+      "left": 340,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [
+      "potAx:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "potAx:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "potAx:SIG",
+      "esp:VP",
+      "orange",
+      []
+    ],
+    [
+      "potAy:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "potAy:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "potAy:SIG",
+      "esp:VN",
+      "orange",
+      []
+    ],
+    [
+      "btnL:1.l",
+      "esp:14",
+      "green",
+      []
+    ],
+    [
+      "btnL:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "btnR:1.l",
+      "esp:27",
+      "green",
+      []
+    ],
+    [
+      "btnR:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "btnX:1.l",
+      "esp:4",
+      "green",
+      []
+    ],
+    [
+      "btnX:2.l",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "btnY:1.l",
+      "esp:16",
+      "green",
+      []
+    ],
+    [
+      "btnY:2.l",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "btnB:1.l",
+      "esp:23",
+      "green",
+      []
+    ],
+    [
+      "btnB:2.l",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "btnA:1.l",
+      "esp:5",
+      "green",
+      []
+    ],
+    [
+      "btnA:2.l",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "btnStart:1.l",
+      "esp:15",
+      "green",
+      []
+    ],
+    [
+      "btnStart:2.l",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "btnBt:1.l",
+      "esp:2",
+      "green",
+      []
+    ],
+    [
+      "btnBt:2.l",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "ledCtrl:A",
+      "esp:13",
+      "blue",
+      []
+    ],
+    [
+      "ledCtrl:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:26",
+      "drvTilt:IN1",
+      "red",
+      []
+    ],
+    [
+      "esp:25",
+      "drvTilt:IN2",
+      "red",
+      []
+    ],
+    [
+      "esp:33",
+      "drvTilt:IN3",
+      "red",
+      []
+    ],
+    [
+      "esp:32",
+      "drvTilt:IN4",
+      "red",
+      []
+    ],
+    [
+      "drvTilt:VCC",
+      "esp:5V",
+      "red",
+      []
+    ],
+    [
+      "drvTilt:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "drvTilt:A",
+      "stepTilt:A+",
+      "gold",
+      []
+    ],
+    [
+      "drvTilt:B",
+      "stepTilt:B+",
+      "gold",
+      []
+    ],
+    [
+      "drvTilt:C",
+      "stepTilt:A-",
+      "gold",
+      []
+    ],
+    [
+      "drvTilt:D",
+      "stepTilt:B-",
+      "gold",
+      []
+    ],
+    [
+      "esp:18",
+      "drvBase:IN1",
+      "red",
+      []
+    ],
+    [
+      "esp:19",
+      "drvBase:IN2",
+      "red",
+      []
+    ],
+    [
+      "esp:21",
+      "drvBase:IN3",
+      "red",
+      []
+    ],
+    [
+      "esp:22",
+      "drvBase:IN4",
+      "red",
+      []
+    ],
+    [
+      "drvBase:VCC",
+      "esp:5V",
+      "red",
+      []
+    ],
+    [
+      "drvBase:GND",
+      "esp:GND.3",
+      "black",
+      []
+    ],
+    [
+      "drvBase:A",
+      "stepBase:A+",
+      "gold",
+      []
+    ],
+    [
+      "drvBase:B",
+      "stepBase:B+",
+      "gold",
+      []
+    ],
+    [
+      "drvBase:C",
+      "stepBase:A-",
+      "gold",
+      []
+    ],
+    [
+      "drvBase:D",
+      "stepBase:B-",
+      "gold",
+      []
+    ],
+    [
+      "esp:17",
+      "esp:34",
+      "purple",
+      []
+    ],
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

@@ -1,0 +1,6 @@
+{
+  "name": "ULN2003 + 28BYJ-48",
+  "author": "Simulacao - Sistemas Embarcados I",
+  "pins": ["IN1", "IN2", "IN3", "IN4", "VCC", "GND", "", "", "D", "C", "B", "A"],
+  "display": { "width": 64, "height": 16 }
+}
