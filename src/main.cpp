@@ -8,6 +8,7 @@
 # define IN4_BASE 22 // preto
 // alimentação vcc (+5v):       -> verde  
 // alimentação gnd (0v) : GND   -> preto
+const int pinos_base[4] = {IN1_BASE, IN2_BASE, IN3_BASE, IN4_BASE};
 
 // Pinos de sinal do motor de inclinação
 // É o motor responsável por girar o canhão verticalmente
@@ -17,10 +18,11 @@
 # define IN4_INC 32 // preto
 // alimentação vcc (+5v):       -> verde  
 // alimentação gnd (0v) : GND   -> preto
+const int pinos_inc[4] = {IN1_INC, IN2_INC, IN3_INC, IN4_INC};
 
 // Pinos de sinal do controle
-# define LED 13 // azul
-# define TX  34 // vermelho
+# define LED          13 // azul
+# define TX_CONTROLE  34 // vermelho
 // alimentação vcc (+5v):       -> verde  
 // alimentação gnd (0v) : GND   -> preto
 
@@ -49,6 +51,46 @@ const EstadoMotor estado[4] = {
     {1, 0, 0, 1}, // E4 -> estado[3] -> IN1 = 1; IN2 = 0; IN3 = 0; IN4 = 1
 };
 
+void aplicarEstado(const int pino[4], const EstadoMotor estado){
+    digitalWrite(pino[0], estado.IN1);
+    digitalWrite(pino[1], estado.IN2);
+    digitalWrite(pino[2], estado.IN3);
+    digitalWrite(pino[3], estado.IN4);
+}
+
+void desligarBobinas(const int pino[4]){
+    for (int i = 0; i < 4; i++){
+        digitalWrite(pino[i], LOW);
+    }
+}
+
+/*
+O motor realiza 2048 passos por volta no modo de passo completo
+Então uma volta completa de 360° é divido pem 2048 passos
+Isso nos concede que cada passo possui um ângulo de deslocamento de 360/2048 = 0,176°
+
+Ir para frente ou para tras depende se fazemos E1 E2 E3... ou E3, E2, E1...
+Então além de definirmos os estados, definimos a direção do passo
+Podemos fazer um dir = +1 para ir no sentido horário e dir = -1 para o sentido antihorário
+*/
+
+
+
+void aplicarVoltaCompleta(const int pino[4]){
+    for (int i = 0; i < 2048; i++){
+        aplicarEstado(pino, estado[i % 4]);
+    }
+    // i % retorda or esto da divisão por 4
+    // se i = 0, sobra 0, se i = 1, resta 1 e por ai vai
+    // isso faz o estado ciclar entre 0 e 4
+}
+
+/*
+A velocidade do motor é definida pelo intervalo entre os comandos enviados pro motor
+Se rápido, o motor perde passos ou vibra sem girar
+*/
+
+
 void setup(){
     // Definição de Pinos do Motor da Base
     pinMode(IN1_BASE, OUTPUT);
@@ -63,7 +105,14 @@ void setup(){
     pinMode(IN4_INC, OUTPUT);
 
     // Definição de pinos do controle
-    pinMode(LED, INPUT);
-    pinMode(TX,  INPUT);
+    pinMode(LED, OUTPUT);
+    pinMode(TX_CONTROLE,  INPUT);
+
+    // Inicialização das bobinas desligadas
+    desligarBobinas(pinos_base);
+    desligarBobinas(pinos_inc);
+
+    // Iniciando o serial
+    Serial.begin(115200);
 
 }
