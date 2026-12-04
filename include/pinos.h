@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Arduino.h>
+
 // Pinos de sinal do motor da base
 // É o motor responsável por girar o canhão horizontalmente
 # define IN1_BASE 18 // azul

@@ -1,6 +1,6 @@
 #include <Arduino.h>
 #include "motor.h"
-#include "pinos.h"
+#include "controle.h"
 
 // ============================================================
 // TESTE TEMPORÁRIO (sem bloqueio) - substituir por timer + velocidade
@@ -14,15 +14,20 @@ uint8_t fase_base = 0;
 uint8_t fase_inc  = 0;
 uint32_t ultimoPasso = 0;
 
+DadosControle controle;
+bool movimentando = false;
 
 void setup(){
+
     // Definição de Pinos do Motor da Base
+    // for (int i = 0; i < 4; i++) pinMode(pinos_base[i], OUTPUT);
     pinMode(IN1_BASE, OUTPUT);
     pinMode(IN2_BASE, OUTPUT);
     pinMode(IN3_BASE, OUTPUT);
     pinMode(IN4_BASE, OUTPUT);
-
+    
     // Definição de Pinos do Motor de Inclinação
+    // for (int i = 0; i < 4; i++) pinMode(pinos_inc[i], OUTPUT);
     pinMode(IN1_INC, OUTPUT);
     pinMode(IN2_INC, OUTPUT);
     pinMode(IN3_INC, OUTPUT);
@@ -41,14 +46,34 @@ void setup(){
 }
 
 void loop() {
+
+    ctrl_coletar_dados_controle(&controle);
+    ctrl_verificar_movimento(&controle, &movimentando);
+
     uint32_t agora = millis();
 
-    if (agora - ultimoPasso >= INTERVALO_TESTE_MS) {
-        ultimoPasso = agora;
-
-        darPasso(pinos_base, fase_base, +1);
-        darPasso(pinos_inc,  fase_inc,  +1);
-
-        Serial.printf("Base: E%d | Inclinacao: E%d\n", fase_base + 1, fase_inc + 1);
+    if (!controle.conectado) {
+        // Faz nada e desliga os motores
+        desligarBobinas(pinos_base);
+        desligarBobinas(pinos_inc);
     }
+    
+    else {
+        // Faz as coisas
+
+        uint32_t agora = millis();
+
+        if (agora - ultimoPasso >= INTERVALO_TESTE_MS) {
+            ultimoPasso = agora;
+
+            darPasso(pinos_base, fase_base, +1);
+            darPasso(pinos_inc,  fase_inc,  +1);
+
+            Serial.printf("Base: E%d | Inclinacao: E%d\n", fase_base + 1, fase_inc + 1);
+        }
+
+        
+        
+    }
+
 }

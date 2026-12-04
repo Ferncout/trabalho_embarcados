@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Arduino.h>
+#include "../include/pinos.h"
 
 // Criando a estrutura do motor e inicializando ele com o vetor de estado 0000 ?????
 struct EstadoMotor {
