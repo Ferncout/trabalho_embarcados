@@ -71,10 +71,32 @@ Isso nos concede que cada passo possui um ângulo de deslocamento de 360/2048 = 
 
 Ir para frente ou para tras depende se fazemos E1 E2 E3... ou E3, E2, E1...
 Então além de definirmos os estados, definimos a direção do passo
-Podemos fazer um dir = +1 para ir no sentido horário e dir = -1 para o sentido antihorário
+Podemos fazer um dir = +1 para ir no sentido horário e dir = -1 para o sentido antihorário, por exemplo. Por enquanto vai ser sentido A e B
 */
 
+// Variaveis pra guardar o último estado Ex do motor
+uint8_t fase_base = 0;
+uint8_t fase_inc  = 0;
+uint32_t ultimoPasso = 0;
 
+void darPasso(const int pino[4], uint8_t &fase, int8_t dir) {
+    if (dir > 0) {
+        // Para frente: E1 -> E2 -> E3 -> E4 -> E1
+        if (fase >= 3) {
+            fase = 0;      // depois de E4, volta para E1
+        } else {
+            fase++;
+        }
+    } else {
+        // Para trás: E4 -> E3 -> E2 -> E1 -> E4
+        if (fase == 0) {
+            fase = 3;      // antes de E1, vai para E4
+        } else {
+            fase--;
+        }
+    }
+    aplicarEstado(pino, estado[fase]);
+}
 
 void aplicarVoltaCompleta(const int pino[4]){
     for (int i = 0; i < 2048; i++){
