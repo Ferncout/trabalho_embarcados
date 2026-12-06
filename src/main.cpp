@@ -1,6 +1,6 @@
 #include <Arduino.h>
-#include "motor.h"
-#include "controle.h"
+#include "MOT.h" // Biblioteca autoral responsável pela manipulação do motor
+#include "controle.h" // Biblioteca autoral responsável pela manipulação do controle
 
 // ============================================================
 // TESTE TEMPORÁRIO (sem bloqueio) - substituir por timer + velocidade
@@ -38,8 +38,8 @@ void setup(){
     pinMode(TX_CONTROLE,  INPUT);
 
     // Inicialização das bobinas desligadas
-    desligarBobinas(pinos_base);
-    desligarBobinas(pinos_inc);
+    MOT_desligarBobinas(pinos_base);
+    MOT_desligarBobinas(pinos_inc);
 
     // Iniciando o serial
     Serial.begin(115200);
@@ -54,8 +54,8 @@ void loop() {
 
     if (!controle.conectado) {
         // Faz nada e desliga os motores
-        desligarBobinas(pinos_base);
-        desligarBobinas(pinos_inc);
+        MOT_desligarBobinas(pinos_base);
+        MOT_desligarBobinas(pinos_inc);
     }
     
     else {
@@ -66,8 +66,8 @@ void loop() {
         if (agora - ultimoPasso >= INTERVALO_TESTE_MS) {
             ultimoPasso = agora;
 
-            darPasso(pinos_base, fase_base, +1);
-            darPasso(pinos_inc,  fase_inc,  +1);
+            MOT_darPasso(pinos_base, fase_base, +1);
+            MOT_darPasso(pinos_inc,  fase_inc,  +1);
 
             Serial.printf("Base: E%d | Inclinacao: E%d\n", fase_base + 1, fase_inc + 1);
         }
