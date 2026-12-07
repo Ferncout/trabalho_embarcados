@@ -70,7 +70,7 @@ Motor motorInc = {
     - Temos portanto uma função de interrupção que tem por objetivo contas os ms passados desde que o esp ligou */
 static volatile uint32_t msTimer = 0;
 
-// Função que altera o estado, mudando diretamente como os pinos do motor são energizados
+// 1. Função que altera o estado, mudando diretamente como os pinos do motor são energizados
 static void IRAM_ATTR aplicarEstado(const int pino[4], const EstadoMotor estado){
     digitalWrite(pino[0], estado.IN1);
     digitalWrite(pino[1], estado.IN2);
@@ -78,13 +78,13 @@ static void IRAM_ATTR aplicarEstado(const int pino[4], const EstadoMotor estado)
     digitalWrite(pino[3], estado.IN4);
 }
 
-// Encerra o funcionamento do motor tirando a alimentação das bobinas
+// 2. Encerra o funcionamento do motor tirando a alimentação das bobinas
 static void IRAM_ATTR desligarBobinas(Motor &m){
     for (int i = 0; i < 4; i++) digitalWrite(m.pinos[i], LOW);
     m.bobinasLigadas = false;
 }
 
-// Faz o motor realizar um passo positivo ou negativo a partir da troca entre estados e anota a posição do canhão 
+// 3. Faz o motor realizar um passo positivo ou negativo a partir da troca entre estados e anota a posição do canhão 
 static void IRAM_ATTR darPasso(Motor &m){
     /* LÓGICA DOS PASSOS
         EXPLICAÇÃO:
@@ -113,7 +113,7 @@ static void IRAM_ATTR darPasso(Motor &m){
     m.ultimoPasso = msTimer;
 }
 
-// 
+// 4. 
 static void IRAM_ATTR atualizarMotor(Motor &m){
     uint32_t agora = msTimer;   // Chama a interrupção msTimer para contar qual o tempo atual 
 
