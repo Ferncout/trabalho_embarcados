@@ -160,6 +160,7 @@ static void IRAM_ATTR MOT_isr() {
     atualizarMotor(motorInc);
 }
 
-
+///////////////////////////////////
+/*  MOVIMENTO MANUAL DO CANHÃO   */
 
 
