@@ -1,12 +1,27 @@
 # include "MOT.h"
 
+//////////////////////////
+/*  DEFINIÇÃO DA TABELA DE ESTADOS  */
+/*
+    Criamos um vetor chamado tabelaEstados. 
+    Esse vetor possui 4 posições, em que cada posição abriga um estado e
+    cada estado é uma estrutura composta por IN1, IN2, IN3, IN4, preenchidos com os valores
+    que representam os respectivos estados que o motor pode assumir
+
+    Foi utilizado o static aqui porque essa variável de intervalo será usada SOMENTE neste arquivo e não será
+    necessária a sua presença explícita na main.cpp
+
+    O mesmo vale para todo o resto com static também
+*/
 static const EstadoMotor tabelaEstados[4] = {
-    {1, 1, 0, 0}, // E1
-    {0, 1, 1, 0}, // E2
-    {0, 0, 1, 1}, // E3
-    {1, 0, 0, 1}, // E4
+    {  1,   1,   0,   0}, // E1
+    {  0,   1,   1,   0}, // E2
+    {  0,   0,   1,   1}, // E3
+    {  1,   0,   0,   1}, // E4
+ // {IN1, IN2, IN3, IN4}, respectivamente
 };
 
+//////////////////////////
 /*  DEFINIÇÃO DA VELOCIDADE   */
 /*
     TEORIA:
@@ -27,6 +42,9 @@ static const EstadoMotor tabelaEstados[4] = {
 
 static const uint8_t INTERVALO_FAIXA[8] = {0, 12, 9, 7, 5, 4, 3, 2}; 
 
+
+//////////////////////////
+/*  DEFINIÇÃO DOS MOTORES   */
 Motor motorBase = {
     pinos_base,
     MOT_BASE_MIN,
