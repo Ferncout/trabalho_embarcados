@@ -1,8 +1,8 @@
 # include "MOT.h"
 
-//////////////////////////
+//////////////////////////////////////
 /*  DEFINIÇÃO DA TABELA DE ESTADOS  */
-/*
+/*  EXPLICAÇÃO: 
     Criamos um vetor chamado tabelaEstados. 
     Esse vetor possui 4 posições, em que cada posição abriga um estado e
     cada estado é uma estrutura composta por IN1, IN2, IN3, IN4, preenchidos com os valores
@@ -11,8 +11,7 @@
     Foi utilizado o static aqui porque essa variável de intervalo será usada SOMENTE neste arquivo e não será
     necessária a sua presença explícita na main.cpp
 
-    O mesmo vale para todo o resto com static também
-*/
+    O mesmo vale para todo o resto com static também */
 static const EstadoMotor tabelaEstados[4] = {
     {  1,   1,   0,   0}, // E1
     {  0,   1,   1,   0}, // E2
@@ -21,10 +20,9 @@ static const EstadoMotor tabelaEstados[4] = {
  // {IN1, IN2, IN3, IN4}, respectivamente
 };
 
-//////////////////////////
+////////////////////////////////
 /*  DEFINIÇÃO DA VELOCIDADE   */
-/*
-    TEORIA:
+/*  EXPLICAÇÃO:
     - Como mencionado no arquivo .h, a velocidade se dá pelo intervalo (em ms) entre os passos
     - Menor intervalo -> mais rápido o motor gira
     - O controle entrega a velocidade em inteiros escalares de -7 a +7, onde o sinal indica o sentido
@@ -37,13 +35,11 @@ static const EstadoMotor tabelaEstados[4] = {
 
     faixa:               1    2    3    4    5    6    7
     intervalo (ms):     12    9    7    5    4    3    2
-    velocidade (p/s):   83  111  143  200  250  333  500
-*/
-
+    velocidade (p/s):   83  111  143  200  250  333  500    */
 static const uint8_t INTERVALO_FAIXA[8] = {0, 12, 9, 7, 5, 4, 3, 2}; 
 
 
-//////////////////////////
+///////////////////////////////
 /*  DEFINIÇÃO DOS MOTORES   */
 Motor motorBase = {
     pinos_base,
@@ -60,3 +56,85 @@ Motor motorInc = {
     0, 0, 0, 0, 0, 0,
     false, false
 };
+
+///////////////////////////
+/*  FUNÇÕES IRAM_ATTR   */
+/*  EXPLICAÇÃO:
+    - Quem está alterando a variável msTimer é a interrupção e quem lê vai ser o loop() na main
+    - O compilador só enxerga alterações feitas dentro do próprio código, e ignora o que ocorre 
+    pelas interrupções (no caso, o compilador não sabe que a função roda sozinha). Como o msTimer 
+    é alterado por uma interrupção, o compilador não vê essa alteração, salva num registrador que 
+    msTimer = 0 e nunca mais a atualiza
+    - Então utilizamos o volatile para avisar ao compilador de que essa informação deve ser constantemente checada, porque ela ESTÁ  sendo alterada, só não pelo código principal
+
+    - Temos portanto uma função de interrupção que tem por objetivo contas os ms passados desde que o esp ligou */
+static volatile uint32_t msTimer = 0;
+
+// Função que altera o estado, mudando diretamente como os pinos do motor são energizados
+static void IRAM_ATTR aplicarEstado(const int pino[4], const EstadoMotor estado){
+    digitalWrite(pino[0], estado.IN1);
+    digitalWrite(pino[1], estado.IN2);
+    digitalWrite(pino[2], estado.IN3);
+    digitalWrite(pino[3], estado.IN4);
+}
+
+// Encerra o funcionamento do motor tirando a alimentação das bobinas
+static void IRAM_ATTR desligarBobinas(Motor &m){
+    for (int i = 0; i < 4; i++) digitalWrite(m.pinos[i], LOW);
+    m.bobinasLigadas = false;
+}
+
+// Faz o motor realizar um passo positivo ou negativo a partir da troca entre estados e anota a posição do canhão 
+static void IRAM_ATTR darPasso(Motor &m){
+    /* LÓGICA DOS PASSOS
+        EXPLICAÇÃO:
+        m.estado representa os estados E1, E2, E3 e E4
+        Direção positiva:
+            Ao fazermos m.estado + 1, estamos avançando nos estados. Entretanto, somar indefinidamente dessa forma
+            faz com que os valores passem de 4. Para tornar cíclico, fazemos um % 4, que retorna o resto da divisão por 4
+            Quando o somatório chega em 5 (que seria o E1 do novo ciclo), temos que 5 % 4 = 1. Continuando, temos que 6 % 4 = 2 e por aí vai
+        Direção negativa:
+            Não podemos fazer m.estado - 1 quando estamos no E1, porque isso retornaria -1, que não é um valor válido na tabela e também
+            faz com que -1 % 4 dê erro. Portanto somamos + 3, pois nesse caminhar cíclico, andar uma casa para trás é o mesmo que andar 3 para frente
+            Então se estou no Estado E1, ao somar 3, vou para o E4. Se estou no E4 e faço +3, vou para o E3 e por aí vai.
+            A lógica de dividir por 4 é a mesma da direção positiva         */
+    if   (m.dir > 0)  m.estado = (m.estado + 1) % 4;
+    else              m.estado = (m.estado + 3) % 4;
+
+    /*  LÓGICA DA POSIÇÃO
+        EXPLICAÇÃO:
+        - Somamos a direção na posição. Se vamos para frente, pegamos a posição atual e fazemos +1. Se vamos para trás, fazemos -1
+        - Depois de determinar a posição, aplicamos o estado ligando as bobinas para o respectivo estado e anotamos que as bobinas estão ligadas
+        - O bobinasLigadas serve para que no código possamos saber quando desligar a bobina, já que a partir de 1s de inatividade, devemos
+        desligar elas pra evitar desgaste do motor          */
+    m.posicao += m.dir;
+    aplicarEstado(m.pinos, tabelaEstados[m.estado]);
+    m.bobinasLigadas = true;
+    m.ultimoPasso = msTimer;
+}
+
+// 
+static void IRAM_ATTR atualizarMotor(Motor &m){
+    uint32_t agora = msTimer;   // Chama a interrupção msTimer para contar qual o tempo atual 
+
+    bool noLimite = (m.dir > 0 && m.posicao >= m.limMax) || 
+                    (m.dir < 0 && m.posicao <= m.limMin);
+    
+    if (m.dir != 0 && !noLimite){
+        if (agora - m.ultimoPasso >= m.intervalo){
+            darPasso(m);
+            if (m.indoParaAlvo && m.posicao == m.alvo) {
+                m.dir = 0;
+                m.indoParaAlvo = 0;
+            }
+        }
+    }
+    else if (m.bobinasLigadas && agora - m.ultimoPasso >= MOT_TIMEOUT_BOBINAS_MS){
+        desligarBobinas(m);
+    }
+}
+
+// 
+static void IRAM_ATTR MOT_isr() {
+    msTimer++;
+}

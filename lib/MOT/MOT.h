@@ -2,7 +2,7 @@
 
 # include "../include/pinos.h"
 
-/*
+/* TEM QUE ATUALIZAR essa EXPLICAÇÃO
     Um motor de passo anda um passo a cada comando. A velocidade é definida pelo intervalo entre comandos.
     Um timer de Hardware "bate" a cada 1ms e soma 1 em msTimer
     Cada motor gaurda o instante do último passo e o INTERVALO entre passos
@@ -62,16 +62,18 @@ struct Motor {
     int32_t limMin;       // Limite inferior em passos
     int32_t limMax;       // Limite superior em passos
 
-    int32_t posicao;      // Indica quantos passos foram dados desde a referência
-    uint8_t estado;       // Indica em qual estado o motor está
-    int8_t dir;           // Indica qual a direção do movimento (+1 ou -1)
+    volatile int32_t posicao;      // Indica quantos passos foram dados desde a referência
+    volatile uint8_t estado;       // Indica em qual estado o motor está
+    volatile int8_t dir;           // Indica qual a direção do movimento (+1 ou -1)
 
-    int32_t alvo;         // Para qual ponto o canhão deve ir em caso de movimento automático
-    uint32_t ultimoPasso; // Qual o instante (em ms) do último passo
-    uint16_t intervalo;   // Tempo (em ms) entre um passo e outro. Quanto menor, mais rápido
+    volatile int32_t alvo;         // Para qual ponto o canhão deve ir em caso de movimento automático
+    volatile uint32_t ultimoPasso; // Qual o instante (em ms) do último passo
+    volatile uint16_t intervalo;   // Tempo (em ms) entre um passo e outro. Quanto menor, mais rápido
 
-    bool indoParaAlvo;    // Informa se o motor está em movimento automático
-    bool bobinasLigadas;  // Indica o estado de energia das bobinas
+    volatile bool indoParaAlvo;    // Informa se o motor está em movimento automático
+    volatile bool bobinasLigadas;  // Indica o estado de energia das bobinas
+
+    // O uso do volatile é melhor explicado no arquivo .cpp do motor
 };
 
 // Salva as informações de posição 
@@ -111,7 +113,7 @@ void MOT_iniciar();                                                   // - Inici
 void MOT_parar();                                                     // - Encerra o canhão parando com o movimento e desligando as bobinas
 
 // Efetivação dos passos                                              ///////////////
-void MOT_atualizar();                                                 // - Efetiva os passos que estiverem
+//void MOT_atualizar();                                                 // - Efetiva os passos que estiverem
 void MOT_mover(Motor &m, int8_t velocidade, bool precisao);           // - Prepara o motor com as informações que vem do joystick
 
 // Referentes ao movimento automático                                 ///////////////
@@ -125,7 +127,7 @@ void MOT_moverUmEixo(Motor &m, int32_t alvo, uint16_t intervalo);     // - Move 
 
 // Consulta de alguns status do motor                                 ///////////////
 bool MOT_chegou(const Motor &m);                                      // - Se torna true quando o motor já não está mais em movimento automático (quer dizer que chegou em seu destino)
-void MOT_graus(const  Motor &m);                                      // - Retorna a posição em graus em relação a seu estado inicial
+float MOT_graus(const  Motor &m);                                      // - Retorna a posição em graus em relação a seu estado inicial
 /*
     - Algumas dessas funções passam variáveis "por referência" (usando o &), para que sejam lidos e/ou alterados
     seus próprios valores originais, e não uma variável local nova criada pela função
