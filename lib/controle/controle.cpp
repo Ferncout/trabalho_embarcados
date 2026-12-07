@@ -100,10 +100,9 @@ bool ctrl_coletar_dados_controle(DadosControle *controle) {
 
 
 void ctrl_verificar_movimento(DadosControle *controle, bool *movimentando){
+    *movimentando = false;
     if (controle->Ax > (CENTRO + ZONA_MORTA) || controle->Ax < (CENTRO - ZONA_MORTA)) *movimentando = true;
     if (controle->Ay > (CENTRO + ZONA_MORTA) || controle->Ay < (CENTRO - ZONA_MORTA)) *movimentando = true;
-
-    else *movimentando = false;
 }
 
 void ctrl_visualizar_controle(DadosControle *controle) {
@@ -116,3 +115,27 @@ void ctrl_visualizar_controle(DadosControle *controle) {
     Serial.printf("Botão Ax: %d  |  ", controle->Ax);
     Serial.printf("Botão Ay: %d \n", controle->Ay);
 }
+
+
+void ctrl_coletar_velocidades(DadosControle *controle) {
+    int faixa_x = controle->Ax / 16;
+
+    if (faixa_x < 7)
+        controle->velocidade_x = faixa_x - 7;
+    else if (faixa_x > 8)
+        controle->velocidade_x = faixa_x - 8;
+    else
+        controle->velocidade_x = 0;
+        
+
+    int faixa_y = controle->Ay / 16;
+
+    if (faixa_y < 7)
+        controle->velocidade_y = faixa_y - 7;
+    else if (faixa_y > 8)
+        controle->velocidade_y = faixa_y - 8;
+    else
+        controle->velocidade_y = 0;
+        
+}
+
