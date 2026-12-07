@@ -13,8 +13,8 @@ struct EstadoMotor {
 // Criando uma variável constante do tipo EstadoMotor chamada "estado" que guarda todos os possíveis estados o motor
 extern const EstadoMotor estado[4];
 
-void aplicarEstado(const int pino[4], const EstadoMotor estado);
+void MOT_aplicarEstado(const int pino[4], const EstadoMotor estado);
 
-void desligarBobinas(const int pino[4]);
+void MOT_desligarBobinas(const int pino[4]);
 
-void darPasso(const int pino[4], uint8_t &fase, int8_t dir);
+void MOT_darPasso(const int pino[4], uint8_t &fase, int8_t dir);

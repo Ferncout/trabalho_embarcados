@@ -1,4 +1,4 @@
-# include "motor.h"
+# include "MOT.h"
 
 /*
 SEQUENCIA DE ACIONAMENTO DO MOTOR NO MODO PASSO COMPLETO
@@ -17,14 +17,14 @@ const EstadoMotor estado[4] = {
     {1, 0, 0, 1}, // E4 -> estado[3] -> IN1 = 1; IN2 = 0; IN3 = 0; IN4 = 1
 };
 
-void aplicarEstado(const int pino[4], const EstadoMotor estado){
+void MOT_aplicarEstado(const int pino[4], const EstadoMotor estado){
     digitalWrite(pino[0], estado.IN1);
     digitalWrite(pino[1], estado.IN2);
     digitalWrite(pino[2], estado.IN3);
     digitalWrite(pino[3], estado.IN4);
 }
 
-void desligarBobinas(const int pino[4]){
+void MOT_desligarBobinas(const int pino[4]){
     for (int i = 0; i < 4; i++){
         digitalWrite(pino[i], LOW);
     }
@@ -45,7 +45,7 @@ uint8_t fase_base = 0;
 uint8_t fase_inc  = 0;
 uint32_t ultimoPasso = 0;
 
-void darPasso(const int pino[4], uint8_t &fase, int8_t dir) {
+void MOT_darPasso(const int pino[4], uint8_t &fase, int8_t dir) {
     if (dir > 0) {
         // Para frente: E1 -> E2 -> E3 -> E4 -> E1
         if (fase >= 3) {
@@ -61,5 +61,5 @@ void darPasso(const int pino[4], uint8_t &fase, int8_t dir) {
             fase--;
         }
     }
-    aplicarEstado(pino, estado[fase]);
+    MOT_aplicarEstado(pino, estado[fase]);
 }
