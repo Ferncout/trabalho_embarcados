@@ -36,8 +36,8 @@ static const EstadoMotor tabelaEstados[4] = {
     faixa:               1    2    3    4    5    6    7
     intervalo (ms):     12    9    7    5    4    3    2
     velocidade (p/s):   83  111  143  200  250  333  500    */
-static const uint8_t INTERVALO_FAIXA[8] = {0, 12, 9, 7, 5, 4, 3, 2}; 
 
+static const uint8_t INTERVALO_FAIXA[8] = {0, 12, 9, 7, 5, 4, 3, 2}; 
 
 ///////////////////////////////
 /*  DEFINIÇÃO DOS MOTORES   */
@@ -68,9 +68,15 @@ Motor motorInc = {
     - Então utilizamos o volatile para avisar ao compilador de que essa informação deve ser constantemente checada, porque ela ESTÁ  sendo alterada, só não pelo código principal
 
     - Temos portanto uma função de interrupção que tem por objetivo contas os ms passados desde que o esp ligou */
-static volatile uint32_t msTimer = 0;
 
-// 1. Função que altera o estado, mudando diretamente como os pinos do motor são energizados
+
+// 1. Contador de ms (como um millis)
+static volatile uint32_t msTimer = 0;
+static void IRAM_ATTR MOT_isr() {
+    msTimer++;
+}
+
+// 2. Função que altera o estado, mudando diretamente como os pinos do motor são energizados
 static void IRAM_ATTR aplicarEstado(const int pino[4], const EstadoMotor estado){
     digitalWrite(pino[0], estado.IN1);
     digitalWrite(pino[1], estado.IN2);
@@ -78,13 +84,13 @@ static void IRAM_ATTR aplicarEstado(const int pino[4], const EstadoMotor estado)
     digitalWrite(pino[3], estado.IN4);
 }
 
-// 2. Encerra o funcionamento do motor tirando a alimentação das bobinas
+// 3. Encerra o funcionamento do motor tirando a alimentação das bobinas
 static void IRAM_ATTR desligarBobinas(Motor &m){
     for (int i = 0; i < 4; i++) digitalWrite(m.pinos[i], LOW);
     m.bobinasLigadas = false;
 }
 
-// 3. Faz o motor realizar um passo positivo ou negativo a partir da troca entre estados e anota a posição do canhão 
+// 4. Faz o motor realizar um passo positivo ou negativo a partir da troca entre estados e anota a posição do canhão 
 static void IRAM_ATTR darPasso(Motor &m){
     /* LÓGICA DOS PASSOS
         EXPLICAÇÃO:
@@ -113,19 +119,35 @@ static void IRAM_ATTR darPasso(Motor &m){
     m.ultimoPasso = msTimer;
 }
 
-// 4. 
+// 5. Verifica as condições de parada e de movimento do motor
 static void IRAM_ATTR atualizarMotor(Motor &m){
-    uint32_t agora = msTimer;   // Chama a interrupção msTimer para contar qual o tempo atual 
+    uint32_t agora = msTimer;   // Recebe o valor guardado em msTimer em que a interrupção MOT_isr tem guardado o tempo
 
+    /*  IDEIA:
+        O canhão estará na posição de limite se cumprir os seguintes requisitos:
+        1. No contexto em que se move pra frente, se a posição atual for maior ou igual ao limite superior
+        2. No contexto em que se move para trás, se a posição atual for menor ou igual o limite inferior    */
     bool noLimite = (m.dir > 0 && m.posicao >= m.limMax) || 
                     (m.dir < 0 && m.posicao <= m.limMin);
     
+    /*  IDEIA:
+        Objetivo:
+            Verificar as condições de parada e de movimento do canhão
+        Descrição dos ifs:
+            1. Se a direção for diferente de 0 (está em movimento) e não estiver no limite, verificamos
+            se o tempo entre o agora e o último passo é maior ou igual ao intervalo atual (no caso, 
+            averiguamos se já é o momento de dar o próximo passo)
+                a) Se sim, damos um passo. Dentro desse mesmo contexto,
+                    I) Se estiver em movimento automático e chegarmos na posição alvo, paramos o movimento
+            2. Já no contexto em que o canhão esteja parado ou no limite de movimento,
+                a) Se o canhão estiver com as bobinas ligadas e o tempo desde o último passo for maior ou 
+                igual ao timeout (definido como 1s de inatividade), desligamos as bobinas       */
     if (m.dir != 0 && !noLimite){
         if (agora - m.ultimoPasso >= m.intervalo){
             darPasso(m);
             if (m.indoParaAlvo && m.posicao == m.alvo) {
                 m.dir = 0;
-                m.indoParaAlvo = 0;
+                m.indoParaAlvo = false;
             }
         }
     }
@@ -134,7 +156,3 @@ static void IRAM_ATTR atualizarMotor(Motor &m){
     }
 }
 
-// 
-static void IRAM_ATTR MOT_isr() {
-    msTimer++;
-}
