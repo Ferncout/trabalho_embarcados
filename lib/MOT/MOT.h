@@ -2,26 +2,27 @@
 
 # include "../include/pinos.h"
 
-/* TEM QUE ATUALIZAR essa EXPLICAÇÃO
-    Um motor de passo anda um passo a cada comando. A velocidade é definida pelo intervalo entre comandos.
-    Um timer de Hardware "bate" a cada 1ms e soma 1 em msTimer
-    Cada motor gaurda o instante do último passo e o INTERVALO entre passos
-    A cada volta do loop(), o MOT_atualizar olha se já passou o intervalo
-    Se já, realiza um passo.
-    Quanto menor o intervalo, mais rápido o motor gira
-
+/*  FUNCIONAMENTO
+    Um motor de passo anda um passo a cada comando. A velocidade é definida pelo intervalo (em ms) entre passos:
+    quanto menor o intervalo, mais rápido o motor gira.
+    Um timer de hardware dispara uma interrupção a cada 1 ms. A cada disparo, ela soma 1 em msTimer e, para cada
+    motor, confere se já passou o intervalo desde o último passo. Se já, realiza um passo.
+    Cada motor guarda o instante do último passo (ultimoPasso) e o intervalo entre passos (intervalo).
+    O loop() não dá passos: ele só PREPARA o movimento (dir, intervalo, alvo) por meio das funções MOT_*,
+    e quem executa é a interrupção.
+    Mais detalhes no arquivo .cpp.
 */
 
 ///////////////////////
 /*  DEFINIÇÃO DE PASSOS DE UMA VOLTA PARA O MODO DO MOTOR    */
-# define MOT_PASSOS_VOLTA       2048 // Quantos passos necessários para dar uma volta completa no modo de volta completa
+# define MOT_PASSOS_VOLTA       2048 // Quantos passos necessários para dar uma volta completa no modo passo completo
 
 
 ///////////////////////
 /*  TEMPORIZADORES  */
-# define MOT_TIMEOUT_BOBINAS_MS 1000 // Tempo limite de resposta para o movimento (se parado por 1s, desliga as bobinas)
+# define MOT_TIMEOUT_BOBINAS_MS 1000 // Tempo parado até desligar as bobinas (se parado por 1s, desliga para não esquentar)
 # define MOT_INTERVALO_AUTO_MS     4 // Define um intervalo de 4ms para os movimentos automáticos (não gerados diretamente pelo joystick)
-# define MOT_PRECISAO_FATOR        5 // Para o modo de precisão, multiplicamos o intervalo por 5, o que mantem a velocida em 20% da original 
+# define MOT_PRECISAO_FATOR        5 // Para o modo de precisão, multiplicamos o intervalo por 5, o que mantém a velocidade em 20% da original 
 
 
 ///////////////////////
@@ -63,7 +64,7 @@ struct Motor {
 
     volatile int32_t posicao;      // Indica quantos passos foram dados desde a referência
     volatile uint8_t estado;       // Indica em qual estado o motor está
-    volatile int8_t dir;           // Indica qual a direção do movimento (+1 ou -1)
+    volatile int8_t dir;           // Indica a direção do movimento: +1, -1 ou 0 (parado)
 
     volatile int32_t alvo;         // Para qual ponto o canhão deve ir em caso de movimento automático
     volatile uint32_t ultimoPasso; // Qual o instante (em ms) do último passo
@@ -87,7 +88,7 @@ struct PosicaoSalva {
         Essa variável impossibilita o funcionamento do botão X caso nada tenha sido gravado ainda
 
         Sobre o tipo das variaveis base e inc:
-        Como são passos acumulados, eles podem adquirir valores negativous ou positivos e o seu somatório
+        Como são passos acumulados, eles podem adquirir valores negativos ou positivos e o seu somatório
         pode ultrapassar os limites de um int8_t ou int16_t     */
 };
 
@@ -96,9 +97,8 @@ struct PosicaoSalva {
 /*  EXPLICAÇÃO
     - Aqui apenas fazemos uma declaração, e não a definição propriamente dita dos motores
     - É como a declaração das funções no .h que serão usadas no .cpp, mas para variáveis 
-    - Neste caso, estamos criando structs Motor que serão/poderão ser usadas na main sem a 
-    necessidade de declarar e definir elas na main, porque elas já terão sido declaradas e 
-    definidas no .h e no .cpp, respectivamente      */
+    - Neste caso, motorBase e motorInc são declarados aqui (com extern) e definidos no .cpp. Assim, a main
+    só precisa incluir este .h para usá-los, sem declará-los nem defini-los de novo      */
 extern Motor motorBase;
 extern Motor motorInc;
 
@@ -109,9 +109,8 @@ extern Motor motorInc;
 void MOT_iniciar();                                                   // - Inicializa o canhão. Deve ser chamado no setup
 void MOT_parar();                                                     // - Encerra o canhão parando com o movimento e desligando as bobinas
 
-// Efetivação dos passos                                              ///////////////
-//void MOT_atualizar();                                               // - Efetiva os passos que estiverem
-void MOT_mover(Motor &m, int8_t velocidade, bool precisao);           // - Prepara o motor com as informações que vem do joystick
+// Movimento manual (joystick)                                        ///////////////
+void MOT_mover(Motor &m, int8_t velocidade, bool precisao);           // - Prepara o motor com as informações que vêm do joystick
 
 // Referentes ao movimento automático                                 ///////////////
 void MOT_salvarPosicao(PosicaoSalva &slot);                           // - Coloca na struct os passos para base e inclinação
@@ -119,8 +118,8 @@ void MOT_irParaPosicaoSalva(const PosicaoSalva &slot);                // - Leva 
 void MOT_retornarCentro();                                            // - Função do botão B, de voltar o canhão para o meio
 
 // Funções auxiliares para o movimento automático                     ///////////////
-void MOT_moverEixosJuntos(int32_t alvoBase, int32_t alvoInc);         // - Realiza o movimento de ambos os eixos simultaneamente
-void MOT_moverUmEixo(Motor &m, int32_t alvo, uint16_t intervalo);     // - Move somente um eixo por vez
+void MOT_moverEixosJuntos(int32_t alvoBase, int32_t alvoInc);         // - Leva ambos os eixos ao destino ao mesmo tempo (chegam juntos)
+void MOT_moverUmEixo(Motor &m, int32_t alvo, uint16_t intervalo);     // - Leva um único eixo até o alvo, com o intervalo dado
 
 // Consulta de alguns status do motor                                 ///////////////
 bool MOT_chegou(const Motor &m);                                      // - Se torna true quando o motor já não está mais em movimento automático (quer dizer que chegou em seu destino)
