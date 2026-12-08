@@ -106,7 +106,7 @@ extern Motor motorInc;
 ///////////////////////
 /*  DECLARAÇÃO DAS FUNÇÕES  */
 // Inicialização e encerramento                                       ///////////////
-void MOT_iniciar();                                                   // - Inicializa o canhão
+void MOT_iniciar();                                                   // - Inicializa o canhão. Deve ser chamado no setup
 void MOT_parar();                                                     // - Encerra o canhão parando com o movimento e desligando as bobinas
 
 // Efetivação dos passos                                              ///////////////

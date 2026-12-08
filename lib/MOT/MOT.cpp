@@ -163,4 +163,148 @@ static void IRAM_ATTR MOT_isr() {
 ///////////////////////////////////
 /*  MOVIMENTO MANUAL DO CANHÃO   */
 
+// 1. Inicialização de ambos os motores com as bobinas desligadas (chamar no setup)
+void MOT_iniciar(){
+    for (int i = 0; i < 4; i++){
+        pinMode(pinos_base[i], OUTPUT);
+        pinMode(pinos_inc[i],  OUTPUT);
+        digitalWrite(pinos_base[i], LOW);
+        digitalWrite(pinos_inc[i], LOW);
+    }
+
+    /* EXPLICAÇÃO (tem que terminar):
+        Ao que tudo indica, a API que lida com o timer mudou entre as versões 2.x e 3.x
+        Como não tenho certeza de qual versão estamos usando atualmente, deixo reservado
+        essas duas condicionais que, antes mesmo da compilação, escolhe qual versão utilizar
+        logo após verificar qual a versão utilizada
+
+        O #if verifica se a versão está definida e se esta versão é maior ou igual a versão 3
+        - Neste bloco condicional, criamos um timer de harware que conta numa frequencia de 1MHz
+        (o equivalente a 1 ciclo a cada 1 microssegundo), 
+        Quanto esse timer disparar
+        dispara a função MOT_isr a partir do endereço em que ela está salva
+    */
+    // Timer de hardware que dispara a cada 1 ms (a API mudou no Arduino-ESP32 3.x)
+    #if defined(ESP_ARDUINO_VERSION_MAJOR) && (ESP_ARDUINO_VERSION_MAJOR >= 3)
+        hw_timer_t *timer = timerBegin(1000000);        // contador a 1 MHz (1 us por contagem)
+        timerAttachInterrupt(timer, &MOT_isr);
+        timerAlarm(timer, 1000, true, 0);               // 1000 us = 1 ms, recarrega sozinho
+    #else
+        hw_timer_t *timer = timerBegin(0, 80, true);    // 80 MHz / 80 = 1 MHz (1 us por contagem)
+        timerAttachInterrupt(timer, &MOT_isr, true);
+        timerAlarmWrite(timer, 1000, true);             // 1000 us = 1 ms, recarrega sozinho
+        timerAlarmEnable(timer);
+    #endif
+}
+
+
+/* FALTA TERMINAR DAQUI PRA BAIXO!!!!  */
+
+void MOT_mover(Motor &m, int8_t velocidade, bool precisao) {
+    if (velocidade == 0) {                               // velocidade 0: para
+        m.dir = 0;
+        m.indoParaAlvo = false;
+        return;
+    }
+
+    int8_t f = (velocidade < 0) ? -velocidade : velocidade;   // faixa 1..7
+    uint16_t intervalo = INTERVALO_FAIXA[f];
+    if (precisao) intervalo = intervalo * MOT_PRECISAO_FATOR; // 5x mais devagar = 20 %
+
+    m.intervalo = intervalo;
+    m.indoParaAlvo = false;
+    m.dir = (velocidade > 0) ? 1 : -1;                   // por ultimo: e o dir que poe o motor em movimento
+}
+
+
+// ============================ Movimento automatico ===========================
+
+static int32_t limitar(const Motor &m, int32_t p) {
+    if (p < m.limMin) return m.limMin;
+    if (p > m.limMax) return m.limMax;
+    return p;
+}
+
+// Prepara um motor para ir ate 'alvo', dando um passo a cada 'intervalo' ms
+void MOT_moverUmEixo(Motor &m, int32_t alvo, uint16_t intervalo) {
+    alvo = limitar(m, alvo);
+
+    if (alvo == m.posicao) {                        // ja esta la
+        m.dir = 0;
+        m.indoParaAlvo = false;
+        return;
+    }
+
+    int8_t sentido = (alvo > m.posicao) ? 1 : -1;
+    m.alvo = alvo;
+    m.intervalo = intervalo;
+    m.indoParaAlvo = true;
+    m.dir = sentido;                                // por ultimo: e o dir que poe o motor em movimento
+}
+
+/*
+Os dois eixos precisam chegar juntos. O eixo que tem MAIS caminho a percorrer anda no
+intervalo normal (MOT_INTERVALO_AUTO_MS). O outro anda mais devagar, na mesma proporcao:
+
+    intervalo_do_outro = intervalo_normal * (distancia_maior / distancia_dele)
+
+Ex.: base 400 passos, inclinacao 100 passos -> a inclinacao tem intervalo 4x maior.
+*/
+void MOT_moverEixosJuntos(int32_t alvoBase, int32_t alvoInc) {
+    alvoBase = limitar(motorBase, alvoBase);
+    alvoInc  = limitar(motorInc,  alvoInc);
+
+    int32_t distBase = abs(alvoBase - motorBase.posicao);
+    int32_t distInc  = abs(alvoInc  - motorInc.posicao);
+    int32_t distMaior = (distBase > distInc) ? distBase : distInc;
+
+    if (distMaior == 0) return;                     // os dois ja estao no destino
+
+    if (distBase > 0) {
+        MOT_moverUmEixo(motorBase, alvoBase, (MOT_INTERVALO_AUTO_MS * distMaior + distBase / 2) / distBase);
+    }
+    if (distInc > 0) {
+        MOT_moverUmEixo(motorInc, alvoInc, (MOT_INTERVALO_AUTO_MS * distMaior + distInc / 2) / distInc);
+    }
+}
+
+void MOT_retornarCentro() {
+    MOT_moverEixosJuntos(0, 0);
+}
+
+void MOT_salvarPosicao(PosicaoSalva &slot) {
+    slot.base = motorBase.posicao;
+    slot.inc = motorInc.posicao;
+    slot.valida = true;
+}
+
+void MOT_irParaPosicaoSalva(const PosicaoSalva &slot) {
+    if (slot.valida) MOT_moverEixosJuntos(slot.base, slot.inc);
+}
+
+
+// ================================== Parada ===================================
+
+// Seguranca: para os dois motores e desliga as bobinas imediatamente
+void MOT_parar() {
+    motorBase.dir = 0;                              // primeiro: tira o motor de movimento
+    motorBase.indoParaAlvo = false;
+    desligarBobinas(motorBase);
+
+    motorInc.dir = 0;
+    motorInc.indoParaAlvo = false;
+    desligarBobinas(motorInc);
+}
+
+
+// ================================== Consulta =================================
+
+bool MOT_chegou(const Motor &m) {
+    return !m.indoParaAlvo;
+}
+
+float MOT_graus(const Motor &m) {
+    return (float)m.posicao * 360.0f / MOT_PASSOS_VOLTA;
+}
+
 
