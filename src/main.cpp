@@ -1,6 +1,6 @@
 #include <Arduino.h>
 #include "MOT.h" // Biblioteca autoral responsável pela manipulação do motor
-#include "controle.h" // Biblioteca autoral responsável pela manipulação do controle
+#include "CTR.h" // Biblioteca autoral responsável pela manipulação do controle
 
 // ============================================================
 // TESTE TEMPORÁRIO (sem bloqueio) - substituir por timer + velocidade
@@ -47,8 +47,8 @@ void setup(){
 
 void loop() {
 
-    ctrl_coletar_dados_controle(&controle);
-    ctrl_verificar_movimento(&controle, &movimentando);
+    CTR_coletar_dados_controle(&controle);
+    CTR_verificar_movimento(&controle, &movimentando);
 
     uint32_t agora = millis();
 

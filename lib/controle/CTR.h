@@ -29,7 +29,7 @@ struct DadosControle {
     bool conectado = false;
 };
 
-bool ctrl_coletar_dados_controle(DadosControle *controle);
-void ctrl_verificar_movimento(DadosControle *controle, bool *movimentando);
-void ctrl_visualizar_controle(DadosControle *controle);
-void ctrl_coletar_velocidades(DadosControle *controle);
+bool CTR_coletar_dados_controle(DadosControle *controle);
+void CTR_verificar_movimento(DadosControle *controle, bool *movimentando);
+void CTR_visualizar_controle(DadosControle *controle);
+void CTR_coletar_velocidades(DadosControle *controle);

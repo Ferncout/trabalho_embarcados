@@ -1,4 +1,4 @@
-#include "controle.h"
+#include "CTR.h"
 
 DadosControle controle;
 
@@ -11,7 +11,7 @@ uint32_t pacotesValidos = 0;            // Quantos pacotes completos foram receb
 uint32_t bytesDescartados = 0;          // Quantos bytes foram descartados na leitura
 
 
-bool ctrl_coletar_dados_controle(DadosControle *controle) {
+bool CTR_coletar_dados_controle(DadosControle *controle) {
 
     bool pacoteRecebido = false;
 
@@ -96,13 +96,13 @@ bool ctrl_coletar_dados_controle(DadosControle *controle) {
 }
 
 
-void ctrl_verificar_movimento(DadosControle *controle, bool *movimentando){
+void CTR_verificar_movimento(DadosControle *controle, bool *movimentando){
     *movimentando = false;
     if (controle->Ax > (CENTRO + ZONA_MORTA) || controle->Ax < (CENTRO - ZONA_MORTA)) *movimentando = true;
     if (controle->Ay > (CENTRO + ZONA_MORTA) || controle->Ay < (CENTRO - ZONA_MORTA)) *movimentando = true;
 }
 
-void ctrl_visualizar_controle(DadosControle *controle) {
+void CTR_visualizar_controle(DadosControle *controle) {
     Serial.printf("Botão X: %d  |  ", controle->X);
     Serial.printf("Botão y: %d  |  ", controle->Y);
     Serial.printf("Botão B: %d  |  ", controle->B);
@@ -114,7 +114,7 @@ void ctrl_visualizar_controle(DadosControle *controle) {
 }
 
 
-void ctrl_coletar_velocidades_decimal(DadosControle *controle) {
+void CTR_coletar_velocidades_decimal(DadosControle *controle) {
     int faixa_x = controle->Ax / 16;
 
     if (faixa_x < 7) controle->velocidade_x = faixa_x - 7;
