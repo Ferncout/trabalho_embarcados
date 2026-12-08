@@ -26,6 +26,9 @@ struct DadosControle {
     bool conectado = false;
 };
 
+extern DadosControle controle;
+extern bool movimentando = false;
+
 bool CTR_coletar_dados_controle(DadosControle *controle);
 void CTR_verificar_movimento(DadosControle *controle, bool *movimentando);
 void CTR_visualizar_controle(DadosControle *controle);

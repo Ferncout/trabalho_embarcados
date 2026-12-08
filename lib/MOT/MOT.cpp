@@ -158,6 +158,10 @@ static void IRAM_ATTR MOT_isr() {
     atualizarMotor(motorInc);
 }
 
+
+/**/
+
+
 ///////////////////////////////////
 /*  INICIALIZAÇÃO DO CANHÃO     */
 // 1. Inicialização de ambos os motores com as bobinas desligadas (chamar no setup) com inicialização do timer incluso
