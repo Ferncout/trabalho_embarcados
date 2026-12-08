@@ -259,7 +259,7 @@ static int32_t limitar(const Motor &m, int32_t p){
     return p;
 }
 
-// 2. 
+// 2. Unidade fundamental de movimento para a confecção da próxima função
 /*  EXPLICAÇÃO:
     Primeiro, fazemos a limitação de acordo com a função anterior.
     Depois verificamos se o canhão já está na posição alvo. Se sim, interrompemos o movimento e a função
@@ -283,3 +283,85 @@ void MOT_moverUmEixo(Motor &m, int32_t alvo, uint16_t intervalo){
     m.dir = sentido;
 }
 
+// 3. Faz com que se leve ambos os eixos à posição de interesse simultaneamente
+/*  EXPLICAÇÃO
+    - Primeiramente limitamos o movimento, como na função anterior.
+    - Depois, verificamos qual a distância em relação a posição alvo é maior: inclinação ou base?
+        * É necessário realizar essa verificação porque ambos os eixos precisam chegar juntos no alvo
+        * Assim, determinados que aquele possui a maior distância anda com o intervalo normal de movimento auto,
+        enquanto o outro anda mais devagar, mas na mesma proporção
+        * Para calcular esse intervalo que dita a velocidade da distancia menor, fazemos
+            intervalo_do_menor = intervalo_normal * (distancia_maior / distancia_menor)
+        * Por exemplo, se a base precisa de 400 passos, mas a inclinação precisa de 100, a inclinação terá um intervalo 4x
+        maior, resultando em uma velocidade menor
+    */
+void MOT_moverEixosJuntos(int32_t alvoBase, int32_t alvoInc) {
+    alvoBase = limitar(motorBase, alvoBase);
+    alvoInc  = limitar(motorInc,  alvoInc);
+
+    int32_t distBase = abs(alvoBase - motorBase.posicao);
+    int32_t distInc  = abs(alvoInc  - motorInc.posicao);
+    int32_t distMaior = (distBase > distInc) ? distBase : distInc;
+
+    // Se a distância existente for 0, então ambos já estão no lugar alvo
+    if (distMaior == 0) return;                    
+    
+    /*  SOBRE A DIVISÃO POR 2   
+        - Em C++, a divisão de números inteiros descarta a parte decimal, então a conta do intervalo sempre arredondaria 
+        para baixo, deixando o eixo mais rápido do que o planejado e fazendo ele chegar antes do outro
+        - Para evitar isso, somamos metade do divisor (dist / 2) ao numerador antes de dividir, o que faz o resultado 
+        arredondar para o inteiro mais próximo em vez de ser truncado.
+        - Assim, o intervalo de cada eixo fica o mais fiel possível à proporção desejada e os dois chegam ao destino 
+        praticamente juntos.
+        */
+    if (distBase > 0) {
+        MOT_moverUmEixo(motorBase, alvoBase, (MOT_INTERVALO_AUTO_MS * distMaior + distBase / 2) / distBase);
+    }
+    if (distInc > 0) {
+        MOT_moverUmEixo(motorInc, alvoInc, (MOT_INTERVALO_AUTO_MS * distMaior + distInc / 2) / distInc);
+    }
+}
+
+// 4. Autoexplicativo, leva o canhão para a considerada posição central
+void MOT_retornarCentro() {
+    MOT_moverEixosJuntos(0, 0);
+}
+
+// 5. Guarda a posição alvo na struct
+void MOT_salvarPosicao(PosicaoSalva &slot) {
+    slot.base = motorBase.posicao;
+    slot.inc = motorInc.posicao;
+    slot.valida = true;
+}
+
+// 6. Utiliza de funções anteriores para enfim realizar o movimento de ir para a posição alvo
+void MOT_irParaPosicaoSalva(const PosicaoSalva &slot) {
+    if (slot.valida) MOT_moverEixosJuntos(slot.base, slot.inc);
+}
+
+
+//////////////////////////////////
+/*      FUNÇÃO DE PARADA       */
+// Primeiro encerra todo e qualquer movimento do motorr, para então desligar as bobinas com segurança
+void MOT_parar() {
+    motorBase.dir = 0;                              
+    motorBase.indoParaAlvo = false;
+    desligarBobinas(motorBase);
+
+    motorInc.dir = 0;
+    motorInc.indoParaAlvo = false;
+    desligarBobinas(motorInc);
+}
+
+
+///////////////////////////////////////
+/*      FUNÇÕES PARA CONSULTAS       */
+// 1. Um booleano que indica se já chegou no alvo
+bool MOT_chegou(const Motor &m) {
+    return !m.indoParaAlvo;
+}
+
+// 2. Retorna os graus do movimento
+float MOT_graus(const Motor &m) {
+    return (float)m.posicao * 360.0f / MOT_PASSOS_VOLTA;
+}
