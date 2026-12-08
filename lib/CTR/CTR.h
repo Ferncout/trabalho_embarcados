@@ -2,9 +2,6 @@
 
 #include "pinos.h"
 
-#define RX_CTRL 34                          // Pino do RX do ESP
-#define LED 13                              // Pino do LED
-
 #define CENTRO 128                          // Posição central no joystick tanto pra x quanto pra y
 #define ZONA_MORTA 16                       // Zona morta do joystick pros motores nao ficarem sambando com vento que bate no controle
 
@@ -33,3 +30,5 @@ bool CTR_coletar_dados_controle(DadosControle *controle);
 void CTR_verificar_movimento(DadosControle *controle, bool *movimentando);
 void CTR_visualizar_controle(DadosControle *controle);
 void CTR_coletar_velocidades(DadosControle *controle);
+
+void CRT_iniciar_controle();

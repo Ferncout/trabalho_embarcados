@@ -128,3 +128,11 @@ void CTR_coletar_velocidades_decimal(DadosControle *controle) {
     else controle->velocidade_y = 0;
         
 }
+
+
+void CRT_iniciar_controle(){
+    Serial2.begin(9600, SERIAL_8N1, TX_CONTROLE);
+    Serial.println("Controle conectado! \n");
+    
+}
+
