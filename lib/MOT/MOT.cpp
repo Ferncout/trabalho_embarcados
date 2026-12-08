@@ -8,7 +8,7 @@
     cada estado é uma estrutura composta por IN1, IN2, IN3, IN4, preenchidos com os valores
     que representam os respectivos estados que o motor pode assumir
 
-    Foi utilizado o static aqui porque essa variável de intervalo será usada SOMENTE neste arquivo e não será
+    Foi utilizado o static aqui porque essa tabela será usada SOMENTE neste arquivo e não será
     necessária a sua presença explícita na main.cpp
 
     O mesmo vale para todo o resto com static também */
@@ -60,17 +60,16 @@ Motor motorInc = {
 ///////////////////////////
 /*  FUNÇÕES IRAM_ATTR   */
 /*  EXPLICAÇÃO:
-    - Quem está alterando a variável msTimer é a interrupção e quem lê vai ser o loop() na main
-    - O compilador só enxerga alterações feitas dentro do próprio código, e ignora o que ocorre 
-    pelas interrupções (no caso, o compilador não sabe que a função roda sozinha). Como o msTimer 
-    é alterado por uma interrupção, o compilador não vê essa alteração, salva num registrador que 
-    msTimer = 0 e nunca mais a atualiza
-    - Então utilizamos o volatile para avisar ao compilador de que essa informação deve ser constantemente checada, porque ela ESTÁ  sendo alterada, só não pelo código principal
-
-    - Temos portanto uma função de interrupção que tem por objetivo contas os ms passados desde que o esp ligou */
-
+    - IRAM_ATTR coloca a função na RAM interna (e não na flash), porque funções chamadas por uma interrupção precisam estar
+    sempre acessíveis. O mesmo vale para o DRAM_ATTR usado na tabela de estados, que também é lida dentro da interrupção
+    - O compilador só enxerga alterações feitas dentro do fluxo normal do código, e ignora o que ocorre
+    pelas interrupções (ele não sabe que a função roda sozinha). Por isso, os campos do Motor que são alterados por um lado
+    e lidos pelo outro (o loop() escreve dir, alvo e intervalo; a interrupção escreve posicao e indoParaAlvo) são volatile:
+    avisamos ao compilador que esses valores podem mudar por fora e devem ser relidos sempre
+    - msTimer é alterado e lido apenas pela interrupção, e conta os ms passados desde que o timer foi ligado */
 
 
+static volatile uint32_t msTimer = 0;
 
 // 1. Função que altera o estado, mudando diretamente como os pinos do motor são energizados
 static void IRAM_ATTR aplicarEstado(const int pino[4], const EstadoMotor estado){
@@ -90,14 +89,14 @@ static void IRAM_ATTR desligarBobinas(Motor &m){
 static void IRAM_ATTR darPasso(Motor &m){
     /* LÓGICA DOS PASSOS
         EXPLICAÇÃO:
-        m.estado representa os estados E1, E2, E3 e E4
+        m.estado guarda o índice do estado na tabela: 0 = E1, 1 = E2, 2 = E3 e 3 = E4
         Direção positiva:
             Ao fazermos m.estado + 1, estamos avançando nos estados. Entretanto, somar indefinidamente dessa forma
             faz com que os valores passem de 4. Para tornar cíclico, fazemos um % 4, que retorna o resto da divisão por 4
-            Quando o somatório chega em 5 (que seria o E1 do novo ciclo), temos que 5 % 4 = 1. Continuando, temos que 6 % 4 = 2 e por aí vai
+            Quando estamos no E4 (índice 3), 3 + 1 = 4 e 4 % 4 = 0, voltando ao E1. Continuando, temos que 5 % 4 = 1 (E2) e por aí vai
         Direção negativa:
-            Não podemos fazer m.estado - 1 quando estamos no E1, porque isso retornaria -1, que não é um valor válido na tabela e também
-            faz com que -1 % 4 dê erro. Portanto somamos + 3, pois nesse caminhar cíclico, andar uma casa para trás é o mesmo que andar 3 para frente
+            Não podemos fazer m.estado - 1 quando estamos no E1, porque isso daria -1 (como estado é uint8_t, viraria 255), que não é um índice válido na tabela.
+            Portanto somamos + 3, pois nesse caminhar cíclico, andar uma casa para trás é o mesmo que andar 3 para frente
             Então se estou no Estado E1, ao somar 3, vou para o E4. Se estou no E4 e faço +3, vou para o E3 e por aí vai.
             A lógica de dividir por 4 é a mesma da direção positiva         */
     if   (m.dir > 0)  m.estado = (m.estado + 1) % 4;
@@ -153,7 +152,6 @@ static void IRAM_ATTR atualizarMotor(Motor &m){
 }
 
 // 5. Contador de ms (como um millis) e executor da atualização do motor
-static volatile uint32_t msTimer = 0;
 static void IRAM_ATTR MOT_isr() {
     msTimer++;
     atualizarMotor(motorBase);
@@ -235,11 +233,13 @@ void MOT_mover(Motor &m, int8_t velocidade, bool precisao){
         (o inverso da intensidade da velocidade) e o dir (para qual lado gira)
         */
     int8_t faixa = (velocidade < 0) ? -velocidade : velocidade;
+    if (faixa > 7) faixa = 7;   // protege o índice do vetor INTERVALO_FAIXA
     uint16_t intervalo = INTERVALO_FAIXA[faixa];
     if (precisao) intervalo *= MOT_PRECISAO_FATOR;
 
     m.intervalo = intervalo;
     m.indoParaAlvo = false;
+    // dir por ÚLTIMO: é ele que põe o motor em movimento, então a interrupção nunca enxerga o movimento "pela metade"
     m.dir = (velocidade > 0) ? 1 : -1;
 }
 
@@ -276,10 +276,15 @@ void MOT_moverUmEixo(Motor &m, int32_t alvo, uint16_t intervalo){
         return;
     }
 
+    // Para o motor antes de alterar os outros campos (se ele já estava andando, a interrupção
+    // poderia dar um passo com dados misturados)
+    m.dir = 0;
+
     int8_t sentido = (alvo > m.posicao) ? 1 : -1;
     m.alvo = alvo;
     m.intervalo = intervalo;
     m.indoParaAlvo = true;
+    // dir por ÚLTIMO: é ele que põe o motor em movimento
     m.dir = sentido;
 }
 
@@ -303,9 +308,6 @@ void MOT_moverEixosJuntos(int32_t alvoBase, int32_t alvoInc) {
     int32_t distInc  = abs(alvoInc  - motorInc.posicao);
     int32_t distMaior = (distBase > distInc) ? distBase : distInc;
 
-    // Se a distância existente for 0, então ambos já estão no lugar alvo
-    if (distMaior == 0) return;                    
-    
     /*  SOBRE A DIVISÃO POR 2   
         - Em C++, a divisão de números inteiros descarta a parte decimal, então a conta do intervalo sempre arredondaria 
         para baixo, deixando o eixo mais rápido do que o planejado e fazendo ele chegar antes do outro
@@ -314,11 +316,16 @@ void MOT_moverEixosJuntos(int32_t alvoBase, int32_t alvoInc) {
         - Assim, o intervalo de cada eixo fica o mais fiel possível à proporção desejada e os dois chegam ao destino 
         praticamente juntos.
         */
+    // Se um eixo já está no destino (dist = 0), o MOT_moverUmEixo apenas garante que ele pare
     if (distBase > 0) {
         MOT_moverUmEixo(motorBase, alvoBase, (MOT_INTERVALO_AUTO_MS * distMaior + distBase / 2) / distBase);
+    } else {
+        MOT_moverUmEixo(motorBase, alvoBase, 0);
     }
     if (distInc > 0) {
         MOT_moverUmEixo(motorInc, alvoInc, (MOT_INTERVALO_AUTO_MS * distMaior + distInc / 2) / distInc);
+    } else {
+        MOT_moverUmEixo(motorInc, alvoInc, 0);
     }
 }
 
@@ -342,7 +349,7 @@ void MOT_irParaPosicaoSalva(const PosicaoSalva &slot) {
 
 //////////////////////////////////
 /*      FUNÇÃO DE PARADA       */
-// Primeiro encerra todo e qualquer movimento do motorr, para então desligar as bobinas com segurança
+// Primeiro encerra todo e qualquer movimento do motor, para então desligar as bobinas com segurança
 void MOT_parar() {
     motorBase.dir = 0;                              
     motorBase.indoParaAlvo = false;
