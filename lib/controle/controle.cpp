@@ -10,9 +10,6 @@ unsigned long ultimoPacoteValido = 0;   // Instante do último pacote válido
 uint32_t pacotesValidos = 0;            // Quantos pacotes completos foram recebidos
 uint32_t bytesDescartados = 0;          // Quantos bytes foram descartados na leitura
 
-// variavel reg_ini - reg_fim
-
-// ponteiro *pont = &variavel
 
 bool ctrl_coletar_dados_controle(DadosControle *controle) {
 
@@ -120,48 +117,14 @@ void ctrl_visualizar_controle(DadosControle *controle) {
 void ctrl_coletar_velocidades_decimal(DadosControle *controle) {
     int faixa_x = controle->Ax / 16;
 
-    if (faixa_x < 7)
-        controle->velocidade_x = faixa_x - 7;
-    else if (faixa_x > 8)
-        controle->velocidade_x = faixa_x - 8;
-    else
-        controle->velocidade_x = 0;
+    if (faixa_x < 7) controle->velocidade_x = faixa_x - 7;
+    else if (faixa_x > 8) controle->velocidade_x = faixa_x - 8;
+    else controle->velocidade_x = 0;
         
-
     int faixa_y = controle->Ay / 16;
 
-    if (faixa_y < 7)
-        controle->velocidade_y = faixa_y - 7;
-    else if (faixa_y > 8)
-        controle->velocidade_y = faixa_y - 8;
-    else
-        controle->velocidade_y = 0;
-
-
-
-    
+    if (faixa_y < 7) controle->velocidade_y = faixa_y - 7;
+    else if (faixa_y > 8) controle->velocidade_y = faixa_y - 8;
+    else controle->velocidade_y = 0;
         
-}
-
-
-void ctrl_coletar_velocidades(DadosControle *controle) {
-    if (controle -> Ax < 16) controle -> velocidade_x = 0b1000000000000000;         // -7 
-    else if (controle -> Ax < 32) controle -> velocidade_x  = 0b0100000000000000;   // -6
-    else if (controle -> Ax < 48) controle -> velocidade_x  = 0b0010000000000000;   // -5
-    else if (controle -> Ax < 64) controle -> velocidade_x  = 0b0001000000000000;   // -4
-    else if (controle -> Ax < 80) controle -> velocidade_x  = 0b0000100000000000;   // -3
-    else if (controle -> Ax < 96) controle -> velocidade_x  = 0b0000010000000000;   // -2
-    else if (controle -> Ax < 112) controle -> velocidade_x = 0b0000001000000000;   // -1
-    else if (controle -> Ax < 128) controle -> velocidade_x = 0b0000000100000000;   // 0 - Zona morta!!
-    else if (controle -> Ax < 144) controle -> velocidade_x = 0b0000000010000000;   // 0 - Zona morta!!
-    else if (controle -> Ax < 160) controle -> velocidade_x = 0b0000000001000000;   // 1
-    else if (controle -> Ax < 176) controle -> velocidade_x = 0b0000000000100000;   // 2
-    else if (controle -> Ax < 192) controle -> velocidade_x = 0b0000000000010000;   // 3
-    else if (controle -> Ax < 208) controle -> velocidade_x = 0b0000000000001000;   // 4
-    else if (controle -> Ax < 224) controle -> velocidade_x = 0b0000000000000100;   // 5
-    else if (controle -> Ax < 240) controle -> velocidade_x = 0b0000000000000010;   // 6
-    else if (controle -> Ax < 256) controle -> velocidade_x = 0b0000000000000001;   // 7
-
-    // Temos 2 valores de zona morta pra fazer render os 16 bits que temos. Entao tanto '0b0000000100000000' quanto '0b0000000010000000' são valores que devem remeter a 0
-    
 }
