@@ -11,7 +11,7 @@ uint32_t pacotesValidos = 0;            // Quantos pacotes completos foram receb
 uint32_t bytesDescartados = 0;          // Quantos bytes foram descartados na leitura
 
 
-bool CTR_coletar_dados_controle(DadosControle *controle) {
+bool CTR_coletar_dados_controle(DadosControle &controle) {
 
     bool pacoteRecebido = false;
 
@@ -39,7 +39,7 @@ bool CTR_coletar_dados_controle(DadosControle *controle) {
             /*
                 Ele espera que a ordem siga a lógica descrita no pdf:
 
-                indice 0: cabeçalho: 00 -> nao será o caso nesse ponto do codigo
+                indice 0: cabeçalho: 00 . nao será o caso nesse ponto do codigo
                 indice 1: cabeçalho: 01
                 indice 2: cabeçalho: 10
                 indice 3: cabeçalho: 11
@@ -60,26 +60,26 @@ bool CTR_coletar_dados_controle(DadosControle *controle) {
         if (indicePacote == 4) {
 
             // Extrai os botões do primeiro byte e os coloca na struct la de cima. Cada botão esta num bit diferente dentro dos 2 primeiros bytes 
-            controle->X = (pacote[0] >> 5) & 1;
-            controle->Y = (pacote[0] >> 4) & 1;
-            controle->B = (pacote[0] >> 3) & 1;
-            controle->A = (pacote[0] >> 2) & 1;
-            controle->L = (pacote[0] >> 1) & 1;
-            controle->R = pacote[0] & 1;
+            controle.X = (pacote[0] >> 5) & 1;
+            controle.Y = (pacote[0] >> 4) & 1;
+            controle.B = (pacote[0] >> 3) & 1;
+            controle.A = (pacote[0] >> 2) & 1;
+            controle.L = (pacote[0] >> 1) & 1;
+            controle.R = pacote[0] & 1;
 
             // Extrai os botões do segundo byte
-            controle->start  = (pacote[1] >> 5) & 1;
-            controle->bt_jst = (pacote[1] >> 4) & 1;
+            controle.start  = (pacote[1] >> 5) & 1;
+            controle.bt_jst = (pacote[1] >> 4) & 1;
 
             // Reconstrói o eixo Ax e Ay
             /*
                 O eixo X está dividido em 2 bytes: tem 4 bits no byte 1 e outros 4 bits no byte 2
                 Já o Y está dividido em 2 bits no byte 3 e mais os 6 restantes do ultimo byte
             */
-            controle->Ax = ((pacote[1] & 0x0F) << 4) | ((pacote[2] >> 2) & 0x0F);
-            controle->Ay = ((pacote[2] & 0x03) << 6) | (pacote[3] & 0x3F);
+            controle.Ax = ((pacote[1] & 0x0F) << 4) | ((pacote[2] >> 2) & 0x0F);
+            controle.Ay = ((pacote[2] & 0x03) << 6) | (pacote[3] & 0x3F);
 
-            controle->conectado = true;      // Indica que o pacote que recebemos é valido e que esse foi o controle se comunicando
+            controle.conectado = true;      // Indica que o pacote que recebemos é valido e que esse foi o controle se comunicando
             pacotesValidos++;               // Incrementa a quantidade de pacotes válidos
             pacoteRecebido = true;          // Informa que essa chamada de funcao recebeu um pacote completo do controle
 
@@ -89,43 +89,38 @@ bool CTR_coletar_dados_controle(DadosControle *controle) {
         }
     }
 
+    Serial.printf("Bytes descartados: %d", bytesDescartados);
+
     // Verifica se passaram 300 ms sem pacote válido. Se for mais que isso, vamos dar o controle como desconectado
-    if (millis() - ultimoPacoteValido >= 300) controle->conectado = false;
+    if (millis() - ultimoPacoteValido >= 300) controle.conectado = false;
 
     return pacoteRecebido;
 }
 
 
-void CTR_verificar_movimento(DadosControle *controle, bool *movimentando){
-    *movimentando = false;
-    if (controle->Ax > (CENTRO + ZONA_MORTA) || controle->Ax < (CENTRO - ZONA_MORTA)) *movimentando = true;
-    if (controle->Ay > (CENTRO + ZONA_MORTA) || controle->Ay < (CENTRO - ZONA_MORTA)) *movimentando = true;
-}
-
-void CTR_visualizar_controle(DadosControle *controle) {
-    Serial.printf("Botão X: %d  |  ", controle->X);
-    Serial.printf("Botão y: %d  |  ", controle->Y);
-    Serial.printf("Botão B: %d  |  ", controle->B);
-    Serial.printf("Botão A: %d  |  ", controle->A);
-    Serial.printf("Botão L: %d  |  ", controle->L);
-    Serial.printf("Botão R: %d  |  ", controle->L);
-    Serial.printf("Botão Ax: %d  |  ", controle->Ax);
-    Serial.printf("Botão Ay: %d \n", controle->Ay);
+void CTR_verificar_movimento(DadosControle &controle, bool &movimentando){
+    movimentando = false;
+    if (controle.Ax > (CENTRO + ZONA_MORTA) || controle.Ax < (CENTRO - ZONA_MORTA)) movimentando = true;
+    if (controle.Ay > (CENTRO + ZONA_MORTA) || controle.Ay < (CENTRO - ZONA_MORTA)) movimentando = true;
 }
 
 
-void CTR_coletar_velocidades_decimal(DadosControle *controle) {
-    int faixa_x = controle->Ax / 16;
+// >:)
+void CTR_visualizar_controle(DadosControle &controle) {Serial.printf("Botão X: %10s|%10s|%10s|%10s|%10s|%10s|%10s|%10s|%10s|%10s|%10s|%10s|%10s|%10s"    , controle.X ? " APERTADO " : "    N.A   ", controle.Y ? " APERTADO " : "    N.A   ", controle.B ? " APERTADO " : "    N.A   ", controle.A ? " APERTADO " : "    N.A   ", controle.L ? " APERTADO " : "    N.A   ", controle.R ? " APERTADO " : "    N.A   ", controle.Ax ? " APERTADO " : "    N.A   ", controle.Ay ? " APERTADO " : "    N.A   "); }
 
-    if (faixa_x < 7) controle->velocidade_x = faixa_x - 7;
-    else if (faixa_x > 8) controle->velocidade_x = faixa_x - 8;
-    else controle->velocidade_x = 0;
+
+void CTR_coletar_velocidades(DadosControle &controle) {
+    int faixa_x = controle.Ax / 16;
+
+    if (faixa_x < 7) controle.velocidade_x = faixa_x - 7;
+    else if (faixa_x > 8) controle.velocidade_x = faixa_x - 8;
+    else controle.velocidade_x = 0;
         
-    int faixa_y = controle->Ay / 16;
+    int faixa_y = controle.Ay / 16;
 
-    if (faixa_y < 7) controle->velocidade_y = faixa_y - 7;
-    else if (faixa_y > 8) controle->velocidade_y = faixa_y - 8;
-    else controle->velocidade_y = 0;
+    if (faixa_y < 7) controle.velocidade_y = faixa_y - 7;
+    else if (faixa_y > 8) controle.velocidade_y = faixa_y - 8;
+    else controle.velocidade_y = 0;
         
 }
 

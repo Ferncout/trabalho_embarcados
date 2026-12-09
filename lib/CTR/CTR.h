@@ -10,8 +10,8 @@ struct DadosControle {
     uint8_t Ax = 128;   // Aprox. o meio do joystick pra 'x'
     uint8_t Ay = 128;   // Aprox. o meio do joystick pra 'y'
     
-    uint16_t velocidade_x = 0;
-    uint16_t velocidade_y = 0;
+    int8_t velocidade_x = 0;
+    int8_t velocidade_y = 0;
 
     bool X = false;
     bool Y = false;
@@ -27,11 +27,11 @@ struct DadosControle {
 };
 
 extern DadosControle controle;
-extern bool movimentando = false;
+extern bool movimentando;
 
-bool CTR_coletar_dados_controle(DadosControle *controle);
-void CTR_verificar_movimento(DadosControle *controle, bool *movimentando);
-void CTR_visualizar_controle(DadosControle *controle);
-void CTR_coletar_velocidades(DadosControle *controle);
+bool CTR_coletar_dados_controle(DadosControle &controle);
+void CTR_verificar_movimento(DadosControle &controle, bool &movimentando);
+void CTR_visualizar_controle(DadosControle &controle);
+void CTR_coletar_velocidades(DadosControle &controle);
 
 void CRT_iniciar_controle();
