@@ -17,31 +17,7 @@ void setup() {
 void loop() {
     CTR_coletar_dados_controle(controle);
 
-    // 1. Segurança: 300 ms sem pacote -> para tudo (zera indoParaAlvo e desliga bobinas) e ignora comandos
-    if (!controle.conectado) {
-        MOT_parar();
-        anterior = controle;
-        return;
-    }
-
-    // 2. Bordas dos botões (true só no instante em que o botão foi apertado)
-    bool apertouX = controle.X && !anterior.X;
-    bool apertouY = controle.Y && !anterior.Y;
-    bool apertouB = controle.B && !anterior.B;
-    anterior = controle;
-
-    // 3. Botões: R + X/Y grava; X/Y sozinho vai até a posição gravada; B volta ao centro
-    if (apertouX) {
-        if (controle.R) MOT_salvarPosicao(slot1);
-        else            MOT_irParaPosicaoSalva(slot1);   // só se move se slot1.valida
-    }
-    if (apertouY) {
-        if (controle.R) MOT_salvarPosicao(slot2);
-        else            MOT_irParaPosicaoSalva(slot2);   // só se move se slot2.valida
-    }
-    if (apertouB) MOT_retornarCentro();
-
-    // 4. Monitor serial (antes do return do automático, para mostrar os graus também durante B/X/Y)
+    // 1. Monitor serial (antes do return do automático, para mostrar os graus também durante B/X/Y)
     static float grausBase = 999, grausInc = 999;
     static unsigned long tGraus = 0, tStats = 0;
     if (millis() - tGraus >= 200) {                      // no máximo 5 vezes por segundo
@@ -60,6 +36,32 @@ void loop() {
         pacotesValidos = 0;
         bytesDescartados = 0;
     }
+
+
+    // 2. Segurança: 300 ms sem pacote -> para tudo (zera indoParaAlvo e desliga bobinas) e ignora comandos
+    if (!controle.conectado) {
+        MOT_parar();
+        anterior = controle;
+        return;
+    }
+
+    // 3. Bordas dos botões (true só no instante em que o botão foi apertado)
+    bool apertouX = controle.X && !anterior.X;
+    bool apertouY = controle.Y && !anterior.Y;
+    bool apertouB = controle.B && !anterior.B;
+    anterior = controle;
+
+    // 4. Botões: R + X/Y grava; X/Y sozinho vai até a posição gravada; B volta ao centro
+    if (apertouX) {
+        if (controle.R) MOT_salvarPosicao(slot1);
+        else            MOT_irParaPosicaoSalva(slot1);   // só se move se slot1.valida
+    }
+    if (apertouY) {
+        if (controle.R) MOT_salvarPosicao(slot2);
+        else            MOT_irParaPosicaoSalva(slot2);   // só se move se slot2.valida
+    }
+    if (apertouB) MOT_retornarCentro();
+
 
     // 5. Movimento automático em andamento? (indoParaAlvo de algum motor ainda true)
     //    Então ignora o joystick. A interrupção zera indoParaAlvo quando cada eixo chega no alvo
