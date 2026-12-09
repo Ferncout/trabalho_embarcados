@@ -7,10 +7,6 @@ uint8_t indicePacote = 0;               //  Posição do pacote que será preenc
 
 unsigned long ultimoPacoteValido = 0;   // Instante do último pacote válido
 
-uint32_t pacotesValidos = 0;            // Quantos pacotes completos foram recebidos
-uint32_t bytesDescartados = 0;          // Quantos bytes foram descartados na leitura
-
-
 bool CTR_coletar_dados_controle(DadosControle &controle) {
 
     bool pacoteRecebido = false;

@@ -159,9 +159,6 @@ static void IRAM_ATTR MOT_isr() {
 }
 
 
-/**/
-
-
 ///////////////////////////////////
 /*  INICIALIZAÇÃO DO CANHÃO     */
 // 1. Inicialização de ambos os motores com as bobinas desligadas (chamar no setup) com inicialização do timer incluso
@@ -376,3 +373,4 @@ bool MOT_chegou(const Motor &m) {
 float MOT_graus(const Motor &m) {
     return (float)m.posicao * 360.0f / MOT_PASSOS_VOLTA;
 }
+
