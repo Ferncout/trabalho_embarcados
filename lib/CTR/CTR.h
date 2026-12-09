@@ -28,8 +28,8 @@ struct DadosControle {
 
 extern DadosControle controle;
 extern bool movimentando;
-extern uint32_t pacotesValidos = 0;            // Quantos pacotes completos foram recebidos
-extern uint32_t bytesDescartados = 0;          // Quantos bytes foram descartados na leitura
+extern uint32_t pacotesValidos;            // Quantos pacotes completos foram recebidos
+extern uint32_t bytesDescartados;          // Quantos bytes foram descartados na leitura
 
 
 bool CTR_coletar_dados_controle(DadosControle &controle);

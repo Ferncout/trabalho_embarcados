@@ -6,6 +6,8 @@ uint8_t pacote[4];                      // Armazena os bytes recebidos
 uint8_t indicePacote = 0;               //  Posição do pacote que será preenchida
 
 unsigned long ultimoPacoteValido = 0;   // Instante do último pacote válido
+uint32_t pacotesValidos = 0;
+uint32_t bytesDescartados = 0;
 
 bool CTR_coletar_dados_controle(DadosControle &controle) {
 
@@ -84,8 +86,6 @@ bool CTR_coletar_dados_controle(DadosControle &controle) {
             indicePacote = 0;               // Reinicia a coleta para o próximo pacote
         }
     }
-
-    Serial.printf("Bytes descartados: %d", bytesDescartados);
 
     // Verifica se passaram 300 ms sem pacote válido. Se for mais que isso, vamos dar o controle como desconectado
     if (millis() - ultimoPacoteValido >= 300) controle.conectado = false;
