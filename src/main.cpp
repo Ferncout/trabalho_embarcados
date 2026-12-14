@@ -1,3 +1,9 @@
+/*  INTEGRANTES
+    - Augusto Lopes Zanotelli
+    - Fernanda Coutinho Corrêa Calazans
+    - Rafael Erick Azevedo Santos
+*/
+
 #include "MOT.h"
 #include "CTR.h"
 
