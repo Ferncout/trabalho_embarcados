@@ -14,6 +14,8 @@ void setup()
     CRT_iniciar_controle();
     MOT_iniciar();
 
+    pinMode(LED, OUTPUT);
+
     digitalWrite(LED, HIGH); // LED aceso enquanto não há controle conectado
 }
 
